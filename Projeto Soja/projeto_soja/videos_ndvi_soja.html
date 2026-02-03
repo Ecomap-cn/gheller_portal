@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vídeos – NDVI Soja</title>
+  <link rel="stylesheet" href="css/fontawesome-all.min.css">
+  <style>
+    :root{
+      --bg:#0f1115;
+      --panel:rgba(255,255,255,0.08);
+      --panel2:rgba(255,255,255,0.12);
+      --text:rgba(255,255,255,0.92);
+      --muted:rgba(255,255,255,0.70);
+      --border:rgba(255,255,255,0.14);
+      --accent:rgba(255,255,255,0.92);
+    }
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
+    .wrap{display:flex;height:100%;width:100%;}
+    .side{
+      width:320px;max-width:44vw;
+      border-right:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      padding:14px;
+      box-sizing:border-box;
+      overflow:auto;
+    }
+    .title{
+      font-weight:800;
+      font-size:14px;
+      letter-spacing:.2px;
+      margin:0 0 10px 0;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .subtitle{margin:0 0 14px 0;color:var(--muted);font-size:12px;line-height:1.35;}
+    .list{display:flex;flex-direction:column;gap:10px;}
+    .item{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:var(--panel);
+      cursor:pointer;
+      user-select:none;
+      transition:transform .08s ease, background .12s ease, border-color .12s ease;
+    }
+    .item:hover{transform:translateY(-1px);background:var(--panel2);}
+    .item.active{border-color:rgba(255,255,255,0.35);background:rgba(255,255,255,0.16);}
+    .item .name{font-weight:700;font-size:13px;}
+    .item .meta{font-size:11px;color:var(--muted);}
+    .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+    .topbar{
+      padding:12px 14px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      box-sizing:border-box;
+    }
+    .nowplaying{min-width:0;}
+    .nowplaying .label{font-size:11px;color:var(--muted);margin-bottom:2px;}
+    .nowplaying .value{
+      font-weight:800;
+      font-size:13px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .btn{
+      border:1px solid var(--border);
+      background:var(--panel);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:12px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    .player{
+      flex:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:14px;
+      box-sizing:border-box;
+    }
+    video{
+      width:min(1200px, 100%);
+      height:auto;
+      max-height:calc(100vh - 120px);
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:#000;
+      box-shadow:0 18px 40px rgba(0,0,0,0.35);
+    }
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:10px;
+      line-height:1.35;
+    }
+    @media (max-width: 860px){
+      .wrap{flex-direction:column;}
+      .side{width:100%;max-width:100%;border-right:none;border-bottom:1px solid var(--border);}
+      .list{flex-direction:row;flex-wrap:wrap;}
+      .item{flex:1;min-width:220px;}
+      video{max-height:calc(100vh - 220px);}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="side">
+      <h1 class="title"><i class="fas fa-video"></i> Vídeos – NDVI Soja</h1>
+      <p class="subtitle">Clique em um vídeo para reproduzir. Os arquivos são carregados da pasta <b>videos</b>.</p>
+
+      <div class="list" id="videoList">
+        <div class="item active" data-src="videos/NDVI%20soja%201.mp4" data-title="NDVI soja 1">
+          <div style="width:28px;text-align:center;"><i class="fas fa-play"></i></div>
+          <div>
+            <div class="name">NDVI soja 1</div>
+            <div class="meta">MP4</div>
+          </div>
+        </div>
+
+        <div class="item" data-src="videos/NDVI%20soja%202.mp4" data-title="NDVI soja 2">
+          <div style="width:28px;text-align:center;"><i class="fas fa-play"></i></div>
+          <div>
+            <div class="name">NDVI soja 2</div>
+            <div class="meta">MP4</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint">
+        Se não abrir, confira se os nomes dos arquivos (inclusive espaços e maiúsculas) estão exatamente iguais aos do Explorer.
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="nowplaying">
+          <div class="label">Reproduzindo</div>
+          <div class="value" id="nowTitle">NDVI soja 1</div>
+        </div>
+        <button class="btn" id="openFolderBtn" type="button" title="Dica rápida">
+          <i class="fas fa-info-circle"></i> Dica
+        </button>
+      </div>
+
+      <div class="player">
+        <div style="width:100%;max-width:1200px;">
+          <video id="player" controls playsinline preload="metadata">
+            <source id="playerSource" src="videos/NDVI%20soja%201.mp4" type="video/mp4">
+            Seu navegador não suporta vídeo HTML5.
+          </video>
+          <div class="hint" id="hint2" style="display:none;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const list = document.getElementById('videoList');
+    const items = Array.from(list.querySelectorAll('.item'));
+    const player = document.getElementById('player');
+    const source = document.getElementById('playerSource');
+    const nowTitle = document.getElementById('nowTitle');
+    const hint2 = document.getElementById('hint2');
+
+    function setActive(el){
+      items.forEach(i => i.classList.toggle('active', i === el));
+    }
+
+    function loadVideo(el){
+      const src = el.getAttribute('data-src');
+      const title = el.getAttribute('data-title') || 'Vídeo';
+      setActive(el);
+      nowTitle.textContent = title;
+
+      // troca a source e recarrega
+      source.src = src;
+      player.load();
+
+      // tenta auto-play (pode ser bloqueado; sem drama)
+      const p = player.play();
+      if (p && typeof p.catch === 'function'){
+        p.catch(() => {});
+      }
+    }
+
+    items.forEach(el => {
+      el.addEventListener('click', () => loadVideo(el));
+    });
+
+    // se der erro 404/carregamento, mostra dica
+    player.addEventListener('error', () => {
+      hint2.style.display = 'block';
+      hint2.textContent = 'Não foi possível carregar o vídeo. Verifique se a pasta “videos” está no mesmo nível deste arquivo e se o nome do MP4 está correto.';
+    });
+
+    document.getElementById('openFolderBtn').addEventListener('click', () => {
+      alert('Dica: a pasta “videos” precisa estar na mesma pasta deste HTML (index). Se os arquivos tiverem espaços no nome, mantenha exatamente igual.');
+    });
+  </script>
+</body>
+</html>

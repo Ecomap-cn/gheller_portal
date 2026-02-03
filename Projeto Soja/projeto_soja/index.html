@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* ===== EcoMap Controls (Home + Measure) ===== */
+        .ecomap-controls.leaflet-bar a{
+            width:34px; height:34px;
+            line-height:34px;
+            text-align:center;
+            font-size:16px;
+        }
+        .ecomap-controls.leaflet-bar a,
+        .ecomap-controls.leaflet-bar a:hover{
+            background: rgba(255,255,255,0.92);
+            color:#111;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+        }
+        .ecomap-controls.leaflet-bar a:last-child{
+            border-bottom:none;
+        }
+        .ecomap-controls .is-active{
+            background: #111 !important;
+            color: #fff !important;
+        }
+
+        .ecomap-measure-tooltip{
+            background: rgba(17,17,17,0.92);
+            color:#fff;
+            border:0;
+            border-radius:10px;
+            padding:8px 10px;
+            box-shadow: 0 10px 24px rgba(0,0,0,.25);
+            font-weight:700;
+            font-size:12px;
+        }
+        .ecomap-measure-tooltip:before{
+            border-top-color: rgba(17,17,17,0.92) !important;
+        }
+
+        .ecomap-hint{
+            position: absolute;
+            left: 12px;
+            bottom: 12px;
+            z-index: 900;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(17,17,17,0.70);
+            color: rgba(255,255,255,0.92);
+            font-size: 12px;
+            line-height: 1.3;
+            display:none;
+            max-width: 420px;
+            backdrop-filter: blur(6px);
+        }
+        @media (max-width: 700px){
+            .ecomap-hint{max-width: 88vw;}
+        }
+        
+        /* ===== Painel NDVI (tabela) ===== */
+        .ecomap-ndvi-stats{
+            position:absolute;
+            left:12px;
+            bottom:86px;
+            z-index:999;
+            background: rgba(255,255,255,0.95);
+            border: 1px solid rgba(0,0,0,0.15);
+            border-radius: 12px;
+            padding: 10px 12px;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            min-width: 320px;
+            max-width: 420px;
+        }
+        .ecomap-ndvi-stats .ndvi-title{
+            font-weight: 800;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color:#111;
+        }
+        .ecomap-ndvi-stats table{
+            width:100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            color:#111;
+        }
+        .ecomap-ndvi-stats th,
+        .ecomap-ndvi-stats td{
+            padding:6px 6px;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+        }
+        .ecomap-ndvi-stats thead th{
+            background: rgba(0,0,0,0.05);
+            border-bottom: 1px solid rgba(0,0,0,0.12);
+        }
+        .ecomap-ndvi-stats tr.total td{
+            border-bottom: none;
+            padding-top:8px;
+        }
+        @media (max-width: 700px){
+            .ecomap-ndvi-stats{min-width: 280px; max-width: 88vw;}
+        }
+
+        
+        /* Cores NDVI */
+        .ndvi-red { color:#b30000; font-weight:600; }
+        .ndvi-yellow { color:#c9a300; font-weight:600; }
+        .ndvi-green { color:#0a7a0a; font-weight:600; }
+        .ndvi-swatch{
+            display:inline-block;
+            width:10px;
+            height:10px;
+            border-radius:3px;
+            margin-right:6px;
+            vertical-align:middle;
+        }
+
+        
+        /* Espaço entre grupos de botões (ex.: Lixeira -> Fotos) */
+        .ecomap-controls.leaflet-bar a.ecomap-gap-top{
+            margin-top: 10px;
+            border-top: 1px solid rgba(0,0,0,0.12);
+        }
+
+        
+        /* ===== Logotipo EcoMap (canto inferior direito) ===== */
+        .ecomap-logo {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .ecomap-logo img {
+            height: 96px;
+            width: auto;
+            opacity: 0.9;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
+        }
+
+        @media (max-width: 700px){
+            .ecomap-logo img {
+                height: 72px;
+            }
+        }
+
+        </style>
+
+        <title></title>
+    </head>
+    <body>
+        <div id="map"></div>
+
+        <!-- Logotipo EcoMap -->
+        <div class="ecomap-logo">
+            <img src="images/ecomap_logo 1.png" alt="EcoMap">
+        </div>
+
+        <div class="ecomap-hint" id="ecomapHint"></div>
+
+        <!-- Painel da Tabela NDVI (aparece quando a layer NDVI estiver ativa) -->
+        <div id="ndviStats" class="ecomap-ndvi-stats" style="display:none;">
+            <div class="ndvi-title">NDVI – Falhas de Cobertura</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Classes</th>
+                        <th style="text-align:right;">Área (ha)</th>
+                        <th style="text-align:right;">%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class='ndvi-swatch' style='background:#b30000'></span><span class='ndvi-red'>Falha do drone</span></td>
+                        <td style="text-align:right;">0,119</td>
+                        <td style="text-align:right;">0,3%</td>
+                    </tr>
+                    <tr>
+                        <td><span class='ndvi-swatch' style='background:#c9a300'></span><span class='ndvi-yellow'>Sem germinação</span></td>
+                        <td style="text-align:right;">1,353</td>
+                        <td style="text-align:right;">3,1%</td>
+                    </tr>
+                    <tr>
+                        <td><span class='ndvi-swatch' style='background:#0a7a0a'></span><span class='ndvi-green'><b>Cobertura Foliar</b></span></td>
+                        <td style="text-align:right;"><b>42,706</b></td>
+                        <td style="text-align:right;"><b>96,7%</b></td>
+                    </tr>
+                    <tr class="total">
+                        <td><b>Total</b></td>
+                        <td style="text-align:right;"><b>44,178</b></td>
+                        <td style="text-align:right;"><b>100%</b></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/RebrotadeAveiaPsPlantio_3.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-26.982512394981597,-50.72500968378231],[-26.97384894675298,-50.708360260764756]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        // ===== Botão "Casinha" (recentralizar) =====
+        // Guarda o enquadramento inicial do projeto (o mesmo usado no fitBounds)
+        var initialBounds = L.latLngBounds(
+            L.latLng(-26.982512394981597,-50.72500968378231),
+            L.latLng(-26.97384894675298,-50.708360260764756)
+        );
+
+        var HomeControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function () {
+                var container = L.DomUtil.create('div', 'leaflet-bar ecomap-controls');
+                container.classList.add('ecomap-home');
+                var a = L.DomUtil.create('a', '', container);
+                a.href = '#';
+                a.title = 'Recentrar (Casinha)';
+                a.innerHTML = '<i class="fas fa-home"></i>';
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(a, 'click', function(e){
+                    L.DomEvent.preventDefault(e);
+                    map.fitBounds(initialBounds, { padding:[20,20] });
+                });
+                return container;
+            }
+        });
+        map.addControl(new HomeControl());
+
+        // ===== Trena EcoMap (mais simples + com casas decimais) =====
+        // Como usar:
+        // 1) Clique na régua para ativar
+        // 2) Clique no mapa para adicionar pontos
+        // 3) Duplo-clique para finalizar
+        // 4) Botão "lixeira" para limpar
+        var hintEl = document.getElementById('ecomapHint');
+
+        function showHint(html){
+            if(!hintEl) return;
+            hintEl.innerHTML = html;
+            hintEl.style.display = 'block';
+        }
+        function hideHint(){
+            if(!hintEl) return;
+            hintEl.style.display = 'none';
+        }
+
+        function formatPtBR(n, decimals){
+            try{
+                return n.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+            }catch(e){
+                // fallback simples
+                var s = n.toFixed(decimals);
+                return s.replace('.', ',');
+            }
+        }
+
+        
+        function formatArea(m2){
+            if(m2 >= 10000){
+                return formatPtBR(m2/10000, 4) + ' ha';
+            }
+            return formatPtBR(m2, 2) + ' m²';
+        }
+
+        // Cálculo de área geodésica (sem dependências externas)
+        // Fonte: fórmula esférica usada em ferramentas Leaflet (variação do método de Chamberlain & Duquette)
+        function geodesicArea(latLngs){
+            var points = latLngs;
+            if(!points || points.length < 3) return 0;
+
+            var radius = 6378137; // WGS84 (m)
+            var area = 0;
+
+            for (var i = 0, len = points.length; i < len; i++) {
+                var p1 = points[i];
+                var p2 = points[(i + 1) % len];
+
+                var lon1 = p1.lng * Math.PI / 180;
+                var lon2 = p2.lng * Math.PI / 180;
+                var lat1 = p1.lat * Math.PI / 180;
+                var lat2 = p2.lat * Math.PI / 180;
+
+                area += (lon2 - lon1) * (2 + Math.sin(lat1) + Math.sin(lat2));
+            }
+
+            area = area * radius * radius / 2.0;
+            return Math.abs(area);
+        }
+
+
+        function formatDistance(meters){
+            if(meters >= 1000){
+                return formatPtBR(meters/1000, 3) + ' km';
+            }
+            return formatPtBR(meters, 2) + ' m';
+        }
+
+        var measureActive = false;
+        var measurePolygon = null;
+        var measurePoints = [];
+        var measureLine = null;
+        var tempLine = null;
+        var measureLayer = L.layerGroup().addTo(map);
+        var measureTooltip = L.tooltip({
+            permanent:false,
+            direction:'top',
+            offset:[0,-12],
+            className:'ecomap-measure-tooltip',
+            opacity:1
+        });
+
+        function computeTotalDistance(points){
+            var total = 0;
+            for(var i=1;i<points.length;i++){
+                total += map.distance(points[i-1], points[i]);
+            }
+            return total;
+        }
+
+        function clearMeasure(){
+            measurePoints = [];
+            measureLayer.clearLayers();
+            if(measureLine){ map.removeLayer(measureLine); measureLine = null; }
+            if(tempLine){ map.removeLayer(tempLine); tempLine = null; }
+            if(measurePolygon){ map.removeLayer(measurePolygon); measurePolygon = null; }
+            map.closeTooltip(measureTooltip);
+            hideHint();
+        }
+
+        function setMeasure(active){
+            measureActive = active;
+
+            // visual state
+            if(measureBtn){
+                if(active) measureBtn.classList.add('is-active');
+                else measureBtn.classList.remove('is-active');
+            }
+
+            if(active){
+                map.getContainer().style.cursor = 'crosshair';
+                map.doubleClickZoom.disable();
+                showHint('<b>EcoMap – Medição</b><br>• Clique para marcar pontos<br>• Duplo-clique para finalizar<br>• Botão 🗑 para limpar');
+            }else{
+                map.getContainer().style.cursor = '';
+                map.doubleClickZoom.enable();
+                hideHint();
+                if(tempLine){ map.removeLayer(tempLine); tempLine = null; }
+                map.closeTooltip(measureTooltip);
+            }
+        }
+
+        // Control: ruler + trash (mesma "bar")
+        var MeasureControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function(){
+                var container = L.DomUtil.create('div', 'leaflet-bar ecomap-controls');
+                container.classList.add('ecomap-measure');
+
+                var a1 = L.DomUtil.create('a', '', container);
+                a1.href = '#';
+                a1.title = 'Trena (medir distância)';
+                a1.innerHTML = '<i class="fas fa-ruler"></i>';
+
+var a2 = L.DomUtil.create('a', '', container);
+                a2.href = '#';
+                a2.title = 'Limpar medições';
+                a2.innerHTML = '<i class="fas fa-trash-alt"></i>';
+
+
+                // Botão Fotos (abre galeria em nova aba)
+                var aFotos = L.DomUtil.create('a', '', container);
+                aFotos.href = '#';
+                aFotos.title = 'Fotos (Rebrota de Aveia)';
+                aFotos.classList.add('ecomap-gap-top'); // espaço visual após a lixeira
+                aFotos.innerHTML = '<i class="fas fa-camera"></i>';
+
+                // Botão Vídeos (abre player em nova aba)
+                var aVideo = L.DomUtil.create('a', '', container);
+                aVideo.href = '#';
+                aVideo.title = 'Vídeos (NDVI soja)';
+                aVideo.innerHTML = '<i class="fas fa-video"></i>';
+
+                L.DomEvent.disableClickPropagation(container);
+
+                L.DomEvent.on(a1, 'click', function(e){
+                    L.DomEvent.preventDefault(e);
+                    setMeasure(!measureActive);
+                });
+
+                
+    L.DomEvent.on(aFotos, 'click', function(e){
+        L.DomEvent.stopPropagation(e);
+        L.DomEvent.preventDefault(e);
+        window.open('fotos_rebrota_aveia.html', '_blank');
+    });
+
+    L.DomEvent.on(aVideo, 'click', function(e){
+        L.DomEvent.stopPropagation(e);
+        L.DomEvent.preventDefault(e);
+        window.open('videos_ndvi_soja.html', '_blank');
+    });
+
+L.DomEvent.on(a2, 'click', function(e){
+                    L.DomEvent.preventDefault(e);
+                    clearMeasure();
+                    if(measureActive){
+                        // mantém ativo, mas "zera"
+                        showHint('<b>EcoMap – Medição</b><br>• Clique para marcar pontos<br>• Duplo-clique para finalizar<br>• Botão 🗑 para limpar');
+                    }
+                });
+
+                // expõe para mudar estilo ativo
+                measureBtn = a1;
+return container;
+            }
+        });
+
+        var measureBtn = null;
+        map.addControl(new MeasureControl());
+
+        // Map interactions (measure)
+        function onMapClick(e){
+            if(!measureActive) return;
+
+            var p = e.latlng;
+            measurePoints.push(p);
+
+            // marker do ponto
+            L.circleMarker(p, {
+                radius: 5,
+                weight: 2,
+                color: '#111',
+                fillColor: '#fff',
+                fillOpacity: 1
+            }).addTo(measureLayer);
+
+            // linha principal + polígono (área calculada automaticamente)
+            // Polígono (para área): vai acumulando os pontos
+            if(measurePolygon){
+                measurePolygon.addLatLng(p);
+                measurePolygon.setStyle({ color:'#000', weight:3, opacity:1 });
+            }else{
+                measurePolygon = L.polygon([p], { color:'#000', weight:3, opacity:1, fillColor:'#111', fillOpacity:0.12 }).addTo(measureLayer);
+            }
+
+            // Linha (para perímetro): vai acumulando os pontos
+            if(measureLine){
+                measureLine.addLatLng(p);
+            }else{
+                measureLine = L.polyline([p], { color:'#111', weight:3, opacity:0.9 }).addTo(measureLayer);
+            }
+
+            var total = computeTotalDistance(measurePoints);
+            var perimetro = total;
+            var areaTxt = '';
+            if(measurePoints.length >= 3){
+                var area = 0;
+                try{
+                    // fecha no primeiro ponto implicitamente
+                    area = geodesicArea(measurePoints);
+                }catch(err){ area = 0; }
+                areaTxt = '<br><span style="font-weight:700">Área: ' + formatArea(area) + '</span>';
+            }
+            measureTooltip.setLatLng(p).setContent('Perímetro: ' + formatDistance(perimetro) + areaTxt);
+            map.openTooltip(measureTooltip);
+
+            // se já existir tempLine, reseta
+            if(tempLine){ map.removeLayer(tempLine); tempLine = null; }
+        }
+
+        function onMapMove(e){
+            if(!measureActive) return;
+            if(measurePoints.length === 0) return;
+
+            var last = measurePoints[measurePoints.length-1];
+            var cur = e.latlng;
+
+            if(!tempLine){
+                tempLine = L.polyline([last, cur], { color:'#111', weight:2, opacity:0.45, dashArray:'6,6' }).addTo(measureLayer);
+            }else{
+                tempLine.setLatLngs([last, cur]);
+            }
+
+            var total = computeTotalDistance(measurePoints);
+            var segment = map.distance(last, cur);
+            var perimetro = total + segment;
+            var areaTxt = '';
+            if(measurePoints.length >= 2){
+                // área provisória usando os pontos + cursor, fechando no primeiro ponto
+                var area = 0;
+                try{
+                    var pts = measurePoints.concat([cur]);
+                    if(pts.length >= 3){
+                        area = geodesicArea(pts);
+                        areaTxt = '<br><span style="font-weight:700">Área: ' + formatArea(area) + '</span>';
+                    }
+                }catch(err){ area = 0; }
+            }
+            measureTooltip.setLatLng(cur).setContent('Perímetro: ' + formatDistance(perimetro) + '<br><span style="font-weight:600;opacity:.9">Trecho: ' + formatDistance(segment) + '</span>' + areaTxt);
+map.openTooltip(measureTooltip);
+        }
+
+        function onMapDblClick(e){
+            if(!measureActive) return;
+            // finaliza sem adicionar novo ponto (o dblclick já ocorre após o click)
+            setMeasure(false);
+            if(measurePoints.length >= 2){
+                var perimetro = computeTotalDistance(measurePoints);
+                var msg = '<b>Medição finalizada</b><br>Perímetro: ' + formatDistance(perimetro);
+                if(measurePoints.length >= 3){
+                    var area = 0;
+                    try{ area = geodesicArea(measurePoints); }catch(err){ area = 0; }
+                    msg += '<br>Área: ' + formatArea(area);
+                }
+                msg += '<br>Use 🗑 para limpar ou ative a régua para medir novamente.';
+                showHint(msg);
+            }else{
+                hideHint();
+            }
+        }
+
+        function onKeyDown(e){
+            if(!measureActive) return;
+            if(e.key === 'Escape'){
+                clearMeasure();
+                setMeasure(false);
+            }
+        }
+
+        map.on('click', onMapClick);
+        map.on('mousemove', onMapMove);
+        map.on('dblclick', onMapDblClick);
+        document.addEventListener('keydown', onKeyDown);
+
+        // (Leaflet-measure padrão desativado: substituído por trena EcoMap)
+var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_GoogleHybrid_0');
+        map.getPane('pane_GoogleHybrid_0').style.zIndex = 400;
+        var layer_GoogleHybrid_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleHybrid_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleHybrid_0;
+        map.addLayer(layer_GoogleHybrid_0);
+        map.createPane('pane_RGBVOO1DEZ25_1');
+        map.getPane('pane_RGBVOO1DEZ25_1').style.zIndex = 401;
+        var img_RGBVOO1DEZ25_1 = 'data/RGBVOO1DEZ25_1.png';
+        var img_bounds_RGBVOO1DEZ25_1 = [[-26.982460534704277,-50.72252113331629],[-26.974209631629943,-50.712097181145175]];
+        var layer_RGBVOO1DEZ25_1 = new L.imageOverlay(img_RGBVOO1DEZ25_1,
+                                              img_bounds_RGBVOO1DEZ25_1,
+                                              {pane: 'pane_RGBVOO1DEZ25_1'});
+        bounds_group.addLayer(layer_RGBVOO1DEZ25_1);
+        map.addLayer(layer_RGBVOO1DEZ25_1);
+        map.createPane('pane_RGBVOO1TALHO_2');
+        map.getPane('pane_RGBVOO1TALHO_2').style.zIndex = 402;
+        var img_RGBVOO1TALHO_2 = 'data/RGBVOO1TALHO_2.png';
+        var img_bounds_RGBVOO1TALHO_2 = [[-26.98202047138939,-50.722323481121585],[-26.974783183682856,-50.71260564319915]];
+        var layer_RGBVOO1TALHO_2 = new L.imageOverlay(img_RGBVOO1TALHO_2,
+                                              img_bounds_RGBVOO1TALHO_2,
+                                              {pane: 'pane_RGBVOO1TALHO_2'});
+        bounds_group.addLayer(layer_RGBVOO1TALHO_2);
+        function pop_RebrotadeAveiaPsPlantio_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['value'] !== null ? autolinker.link(String(feature.properties['value']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['area_m2'] !== null ? autolinker.link(String(feature.properties['area_m2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Área_ha'] !== null ? autolinker.link(String(feature.properties['Área_ha']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RebrotadeAveiaPsPlantio_3_0() {
+            return {
+                pane: 'pane_RebrotadeAveiaPsPlantio_3',
+                opacity: 1,
+                color: 'rgba(128,14,16,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(228,26,28,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RebrotadeAveiaPsPlantio_3');
+        map.getPane('pane_RebrotadeAveiaPsPlantio_3').style.zIndex = 403;
+        map.getPane('pane_RebrotadeAveiaPsPlantio_3').style['mix-blend-mode'] = 'normal';
+        var layer_RebrotadeAveiaPsPlantio_3 = new L.geoJson(json_RebrotadeAveiaPsPlantio_3, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RebrotadeAveiaPsPlantio_3',
+            layerName: 'layer_RebrotadeAveiaPsPlantio_3',
+            pane: 'pane_RebrotadeAveiaPsPlantio_3',
+            onEachFeature: pop_RebrotadeAveiaPsPlantio_3,
+            style: style_RebrotadeAveiaPsPlantio_3_0,
+        });
+        bounds_group.addLayer(layer_RebrotadeAveiaPsPlantio_3);
+        map.createPane('pane_RGBVOO2JAN26_4');
+        map.getPane('pane_RGBVOO2JAN26_4').style.zIndex = 404;
+        var img_RGBVOO2JAN26_4 = 'data/RGBVOO2JAN26_4.png';
+        var img_bounds_RGBVOO2JAN26_4 = [[-26.982023207262483,-50.722332769824376],[-26.97478114837301,-50.712607712234345]];
+        var layer_RGBVOO2JAN26_4 = new L.imageOverlay(img_RGBVOO2JAN26_4,
+                                              img_bounds_RGBVOO2JAN26_4,
+                                              {pane: 'pane_RGBVOO2JAN26_4'});
+        bounds_group.addLayer(layer_RGBVOO2JAN26_4);
+        map.addLayer(layer_RGBVOO2JAN26_4);
+        map.createPane('pane_NDVIFALHASDECOBERTURA_5');
+        map.getPane('pane_NDVIFALHASDECOBERTURA_5').style.zIndex = 405;
+        var img_NDVIFALHASDECOBERTURA_5 = 'data/NDVIFALHASDECOBERTURA_5.png';
+        var img_bounds_NDVIFALHASDECOBERTURA_5 = [[-26.98202285060402,-50.722332294809085],[-26.974781312452574,-50.71260803863702]];
+        var layer_NDVIFALHASDECOBERTURA_5 = new L.imageOverlay(img_NDVIFALHASDECOBERTURA_5,
+                                              img_bounds_NDVIFALHASDECOBERTURA_5,
+                                              {pane: 'pane_NDVIFALHASDECOBERTURA_5'});
+        bounds_group.addLayer(layer_NDVIFALHASDECOBERTURA_5);
+        var overlaysTree = [
+            {label: "NDVI - FALHAS DE COBERTURA", layer: layer_NDVIFALHASDECOBERTURA_5},
+            {label: "RGB VOO 2 JAN/26", layer: layer_RGBVOO2JAN26_4},
+            {label: '<img src="legend/RebrotadeAveiaPsPlantio_3.png" /> Rebrota de Aveia Pós Plantio', layer: layer_RebrotadeAveiaPsPlantio_3},
+            {label: "RGB VOO 1 TALHÃO", layer: layer_RGBVOO1TALHO_2},
+            {label: "RGB VOO 1 DEZ/25", layer: layer_RGBVOO1DEZ25_1},
+            {label: "Google Hybrid", layer: layer_GoogleHybrid_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+
+        // ===== Mostrar tabela quando a layer "NDVI - FALHAS DE COBERTURA" estiver ativa =====
+        var ndviPanel = document.getElementById('ndviStats');
+        function showNdviPanel(){ if(ndviPanel) ndviPanel.style.display = 'block'; }
+        function hideNdviPanel(){ if(ndviPanel) ndviPanel.style.display = 'none'; }
+
+        function syncNdviPanel(){
+            try{
+                if(map.hasLayer(layer_NDVIFALHASDECOBERTURA_5)) showNdviPanel();
+                else hideNdviPanel();
+            }catch(e){}
+        }
+
+        map.on('overlayadd', function(e){
+            if (e.layer === layer_NDVIFALHASDECOBERTURA_5) showNdviPanel();
+        });
+        map.on('overlayremove', function(e){
+            if (e.layer === layer_NDVIFALHASDECOBERTURA_5) hideNdviPanel();
+        });
+
+        // Estado inicial
+        syncNdviPanel();
+
+        setBounds();
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+        </script>        
+    </body>
+</html>

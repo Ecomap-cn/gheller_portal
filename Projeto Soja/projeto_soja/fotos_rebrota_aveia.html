@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fotos – Rebrota de Aveia</title>
+  <style>
+    html, body { height:100%; margin:0; font-family: Arial, Helvetica, sans-serif; }
+    .wrap { display:flex; height:100%; }
+    .sidebar {
+      width: 320px;
+      max-width: 45vw;
+      border-right: 1px solid #ddd;
+      padding: 14px 12px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      background: #fafafa;
+    }
+    .sidebar h2 { margin: 0 0 10px 0; font-size: 18px; }
+    .sidebar a {
+      display:block;
+      padding: 8px 10px;
+      margin: 4px 0;
+      border-radius: 6px;
+      color: #0b57d0;
+      text-decoration: none;
+      border: 1px solid transparent;
+      word-break: break-word;
+    }
+    .sidebar a:hover { background:#eef3ff; border-color:#d7e3ff; }
+    .sidebar a.active { background:#e8f0fe; border-color:#c7dafc; font-weight: 700; }
+    .viewer {
+      flex:1;
+      display:flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #fff;
+    }
+    .viewer-header{
+      padding: 10px 14px;
+      border-bottom: 1px solid #eee;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content: space-between;
+    }
+    .viewer-header .name { font-weight:700; }
+    .viewer-header .actions a{
+      color:#0b57d0;
+      text-decoration:none;
+      font-size: 14px;
+    }
+    .viewer-body{
+      flex:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:auto;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    img#photo {
+      max-width: 100%;
+      max-height: calc(100vh - 80px);
+      height: auto;
+      width: auto;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      background: #fff;
+    }
+    @media (max-width: 900px) {
+      .wrap { flex-direction: column; }
+      .sidebar { width: 100%; max-width:none; border-right:none; border-bottom:1px solid #ddd; }
+      img#photo { max-height: calc(100vh - 220px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="sidebar" id="list">
+      <h2>Fotos – Rebrota de Aveia</h2>
+      <!-- links gerados via JS -->
+    </div>
+
+    <div class="viewer">
+      <div class="viewer-header">
+        <div class="name" id="name">Selecione uma foto</div>
+        <div class="actions">
+          <a id="openOriginal" href="#" target="_blank" rel="noopener">Abrir original</a>
+        </div>
+      </div>
+      <div class="viewer-body">
+        <img id="photo" alt="Foto selecionada">
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // Ajuste aqui se mudar o nome/quantidade de fotos
+  const files = [
+    'images/Rebrota_Aveia_1.jpeg',
+    'images/Rebrota_Aveia_2.jpeg',
+    'images/Rebrota_Aveia_3.jpeg',
+    'images/Rebrota_Aveia_4.jpeg',
+    'images/Rebrota_Aveia_5.jpeg',
+    'images/Rebrota_Aveia_6.jpeg',
+    'images/Rebrota_Aveia_7.jpeg'
+  ];
+
+  const list = document.getElementById('list');
+  const img = document.getElementById('photo');
+  const name = document.getElementById('name');
+  const openOriginal = document.getElementById('openOriginal');
+
+  function niceName(path){
+    const base = path.split('/').pop();
+    return base.replace(/\.[^.]+$/, '');
+  }
+
+  function setActive(idx){
+    const links = list.querySelectorAll('a[data-idx]');
+    links.forEach(a => a.classList.toggle('active', Number(a.dataset.idx) === idx));
+  }
+
+  function show(idx){
+    idx = Math.max(0, Math.min(files.length-1, idx));
+    const file = files[idx];
+    img.src = file;
+    img.style.display = 'block';
+    name.textContent = niceName(file);
+    openOriginal.href = file;
+    setActive(idx);
+    // atualiza hash para permitir link direto
+    location.hash = 'foto=' + (idx+1);
+  }
+
+  // monta lista
+  files.forEach((f, i) => {
+    const a = document.createElement('a');
+    a.href = '#';
+    a.textContent = niceName(f);
+    a.dataset.idx = i;
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      show(i);
+    });
+    list.appendChild(a);
+  });
+
+  // foto inicial por hash (ex.: ...#foto=3)
+  const hash = location.hash || '';
+  const m = hash.match(/foto=(\d+)/);
+  const initial = m ? (parseInt(m[1],10)-1) : 0;
+  show(isFinite(initial) ? initial : 0);
+})();
+</script>
+</body>
+</html>

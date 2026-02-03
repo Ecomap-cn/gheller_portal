@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Portal Cerealista Gheller</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow" />
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:rgba(255,255,255,.08);
+      --stroke:rgba(255,255,255,.18);
+      --text:#eaf0ff;
+      --muted:rgba(234,240,255,.70);
+      --btn:#ffffff;
+      --btnText:#0b1220;
+      --danger:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(900px 500px at 20% 10%, rgba(63,94,251,.28), transparent 60%),
+        radial-gradient(900px 500px at 80% 20%, rgba(34,197,94,.18), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .container{
+      width:min(1000px,100%);
+      margin:0 auto;
+      padding:24px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+    }
+    .panel{
+      width:100%;
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.06);
+      border-radius:20px;
+      padding:28px;
+      backdrop-filter:blur(10px);
+      position:relative;
+      overflow:hidden;
+    }
+    header{text-align:center;margin-bottom:26px}
+    header h1{margin:0;font-size:26px}
+    header p{margin:8px 0 0;font-size:14px;color:var(--muted);line-height:1.4}
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:20px;
+    }
+    @media (max-width:800px){
+      .grid{grid-template-columns:1fr}
+      .panel{padding:22px}
+    }
+    .card{
+      border:1px solid var(--stroke);
+      background:var(--card);
+      border-radius:18px;
+      padding:22px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height:190px;
+    }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.06);
+      font-size:12px;
+      color:var(--muted);
+      width:fit-content;
+    }
+    .card h2{margin:0;font-size:20px}
+    .card p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+    .btn{
+      margin-top:auto;
+      text-align:center;
+      padding:14px;
+      border-radius:14px;
+      background:var(--btn);
+      color:var(--btnText);
+      font-weight:800;
+      text-decoration:none;
+      font-size:15px;
+    }
+
+    footer{
+      margin-top:22px;
+      text-align:center;
+      font-size:12px;
+      color:rgba(234,240,255,.55);
+      line-height:1.4;
+    }
+
+    /* Logo EcoMap discreto */
+    .ecomap{
+      position:fixed;
+      right:22px;
+      bottom:22px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      opacity:.85;
+      pointer-events:none;
+      user-select:none;
+      z-index:10000;
+    }
+    .ecomap img{
+      height:112px;
+      width:auto;
+      display:block;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,.45));
+    }
+
+    /* ===== LOGIN OVERLAY ===== */
+    .overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.55);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      z-index:9999;
+    }
+    .login{
+      width:min(520px,100%);
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.08);
+      border-radius:18px;
+      padding:22px;
+      backdrop-filter:blur(10px);
+    }
+    .login h2{margin:0 0 6px;font-size:18px}
+    .login .sub{color:var(--muted);font-size:13px;line-height:1.4;margin-bottom:10px}
+    label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+    input{
+      width:100%;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid var(--stroke);
+      background:rgba(0,0,0,.18);
+      color:var(--text);
+      outline:none;
+      font-size:15px;
+    }
+    input:focus{border-color:rgba(255,255,255,.38)}
+    .row{display:grid;grid-template-columns:1fr;gap:10px}
+    .login button{
+      width:100%;
+      margin-top:14px;
+      padding:12px 14px;
+      border-radius:12px;
+      border:0;
+      background:var(--btn);
+      color:var(--btnText);
+      font-weight:800;
+      cursor:pointer;
+      font-size:15px;
+    }
+    .err{display:none;margin-top:10px;color:var(--danger);font-size:13px}
+    .remember{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-top:10px;
+      color:var(--muted);
+      font-size:12px;
+      user-select:none;
+    }
+    .top-actions{
+      display:flex;
+      justify-content:flex-end;
+      margin-top:12px;
+    }
+    .logout{
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:800;
+      font-size:13px;
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">Login</h2>
+      <div class="sub">Portal interno — Cerealista Gheller (Lebon Régis/SC)</div>
+
+      <div class="row">
+        <label for="user">Usuário</label>
+        <input id="user" type="text" placeholder="ex.: gheller" autocomplete="username">
+        <label for="pwd">Senha</label>
+        <input id="pwd" type="password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+<div class="err" id="err">Usuário ou senha incorretos. Tente novamente.</div>
+
+      <button id="btnLogin">Entrar</button>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO -->
+  <div class="container" id="content" style="display:none;">
+    <div class="panel">
+      <header>
+        <h1>🌾 Portal Cerealista Gheller</h1>
+        <p>
+          Lebon Régis &mdash; Santa Catarina<br>
+          Acesso aos projetos QGIS2WEB de áreas de teste
+        </p>
+        <div class="top-actions">
+          <button class="logout" id="btnLogout">Sair</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <div class="card">
+          <span class="tag">🫘 Soja • Área de teste</span>
+          <h2>Projeto Soja</h2>
+          <p>
+            Visualização do mapa interativo da lavoura de soja,
+            com camadas, medidas e análises espaciais.
+          </p>
+          <a class="btn" href="Projeto Soja/projeto_soja/index.html" target="_blank" rel="noopener">
+            Abrir QGIS2WEB – Soja
+          </a>
+        </div>
+
+        <div class="card">
+          <span class="tag">🌽 Milho • Área de teste</span>
+          <h2>Projeto Milho</h2>
+          <p>
+            Visualização do mapa interativo da lavoura de milho,
+            com camadas, medidas e análises espaciais.
+          </p>
+          <a class="btn" href="Projeto Milho/index.html" target="_blank" rel="noopener">
+            Abrir QGIS2WEB – Milho
+          </a>
+        </div>
+      </div>
+
+      <footer>
+        Portal interno de acompanhamento agrícola • Cerealista Gheller
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- Logo EcoMap -->
+  <div class="ecomap" title="EcoMap">
+    <img src="images/ecomap_logo%201.png" alt="EcoMap">
+  </div>
+
+  <script>
+    // =========================
+    // CONFIG — defina aqui o login/senha
+    // =========================
+    const VALID_USER = "gheller2026";
+    const VALID_PASS = "gheller2026";
+
+    // Persistência simples (não é segurança real)
+    const STORAGE_KEY = "portal_cerealista_gheller_auth";
+    function getAuth(){
+      try{
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if(!raw) return null;
+        const data = JSON.parse(raw);
+        if(!data || !data.ok || !data.expiresAt) return null;
+        if(Date.now() > data.expiresAt){
+          sessionStorage.removeItem(STORAGE_KEY);
+          return null;
+        }
+        return data;
+      }catch(e){ return null; }
+    }
+
+    function endOfTodayTimestamp(){
+      const now = new Date();
+      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+      return end.getTime();
+    }
+
+    function setAuth(){
+      // Sessão somente: ao fechar o navegador, o acesso é encerrado automaticamente (sessionStorage).
+      // Além disso, expira automaticamente às 23:59:59 (hora local).
+      const expiresAt = endOfTodayTimestamp();
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ok:true, expiresAt }));
+      scheduleAutoLogout(expiresAt);
+    }
+
+    function scheduleAutoLogout(expiresAt){
+      const ms = Math.max(0, expiresAt - Date.now());
+      // Reagenda sempre que entrar
+      if(window.__autoLogoutTimer) clearTimeout(window.__autoLogoutTimer);
+      window.__autoLogoutTimer = setTimeout(()=>logoutAndReturnToLogin(), ms);
+    }
+
+    function logoutAndReturnToLogin(){
+      sessionStorage.removeItem(STORAGE_KEY);
+      user.value = "";
+      pwd.value = "";
+      showLogin();
+    }
+
+    function showPortal(){
+      document.getElementById("overlay").style.display = "none";
+      document.getElementById("content").style.display = "flex";
+    }
+
+    function showLogin(){
+      document.getElementById("overlay").style.display = "flex";
+      document.getElementById("content").style.display = "none";
+      setTimeout(()=>document.getElementById("user").focus(), 50);
+    }
+
+    // Auto-login se tiver token válido
+    const auth = getAuth();
+    if(auth){
+      showPortal();
+      scheduleAutoLogout(auth.expiresAt);
+    }else{
+      showLogin();
+    }
+
+    // Login action
+    const user = document.getElementById("user");
+    const pwd = document.getElementById("pwd");
+    const err = document.getElementById("err");
+    
+    function doLogin(){
+      err.style.display = "none";
+      const u = (user.value || "").trim();
+      const p = (pwd.value || "").trim();
+
+      if(u !== VALID_USER || p !== VALID_PASS){
+        err.style.display = "block";
+        pwd.select();
+        pwd.focus();
+        return;
+      }
+
+      setAuth();
+      showPortal();
+    }
+
+    document.getElementById("btnLogin").addEventListener("click", doLogin);
+    [user, pwd].forEach(el => el.addEventListener("keydown", (e)=>{ if(e.key === "Enter") doLogin(); }));
+
+    // Logout
+    document.getElementById("btnLogout").addEventListener("click", ()=>{
+      logoutAndReturnToLogin();
+    });
+  </script>
+</body>
+</html>
